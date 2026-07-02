@@ -1,0 +1,901 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>De cero a datos — NumPy &amp; Pandas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#16202B;
+    --ink-soft:#3E4C59;
+    --paper:#F5F7F1;
+    --paper-dim:#EAEEE3;
+    --line:#D9DFD2;
+    --desk:#1E2A38;
+    --desk-soft:#28374A;
+    --amber:#E3A438;
+    --amber-dim:#B9832A;
+    --teal:#2F8F7A;
+    --teal-dim:#1F6355;
+    --coral:#DD6A5C;
+    --code-bg:#141C24;
+    --code-text:#E7ECE3;
+    --radius:10px;
+    --font-display:'Space Grotesk', sans-serif;
+    --font-body:'IBM Plex Sans', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0;
+    background:var(--desk);
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+  }
+  @media (prefers-reduced-motion: reduce){
+    html{scroll-behavior:auto;}
+    *{animation-duration:0.001ms !important; transition-duration:0.001ms !important;}
+  }
+
+  /* ---------- App shell ---------- */
+  .app{
+    display:grid;
+    grid-template-columns:280px 1fr;
+    min-height:100vh;
+  }
+  @media (max-width:860px){
+    .app{grid-template-columns:1fr;}
+  }
+
+  /* ---------- Sidebar ---------- */
+  .sidebar{
+    background:var(--desk);
+    color:var(--paper);
+    padding:28px 20px 28px;
+    position:sticky;
+    top:0;
+    height:100vh;
+    overflow-y:auto;
+    border-right:1px solid #0d141b;
+  }
+  @media (max-width:860px){
+    .sidebar{position:relative; height:auto; border-right:none; border-bottom:1px solid #0d141b;}
+  }
+  .brand{
+    font-family:var(--font-display);
+    font-weight:700;
+    font-size:1.05rem;
+    letter-spacing:0.01em;
+    display:flex;
+    align-items:baseline;
+    gap:8px;
+    margin-bottom:4px;
+  }
+  .brand .dot{color:var(--amber);}
+  .brand-sub{
+    font-size:0.72rem;
+    color:#8EA0B3;
+    font-family:var(--font-mono);
+    margin-bottom:26px;
+  }
+  .progress-wrap{
+    margin-bottom:24px;
+  }
+  .progress-label{
+    display:flex;
+    justify-content:space-between;
+    font-family:var(--font-mono);
+    font-size:0.68rem;
+    color:#8EA0B3;
+    margin-bottom:6px;
+  }
+  .progress-track{
+    background:#0d141b;
+    border-radius:6px;
+    height:8px;
+    overflow:hidden;
+  }
+  .progress-fill{
+    background:linear-gradient(90deg, var(--amber), var(--teal));
+    height:100%;
+    width:0%;
+    transition:width .5s ease;
+  }
+  nav.modlist{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .modlist button{
+    all:unset;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    padding:11px 10px;
+    border-radius:8px;
+    font-size:0.86rem;
+    color:#C7D2DB;
+    transition:background .15s ease, color .15s ease;
+  }
+  .modlist button:hover{ background:var(--desk-soft); color:#fff; }
+  .modlist button.active{ background:var(--desk-soft); color:#fff; }
+  .modlist button.active .num{ background:var(--amber); color:var(--ink); }
+  .modlist .num{
+    font-family:var(--font-mono);
+    font-size:0.7rem;
+    width:22px;
+    height:22px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:#0d141b;
+    color:#8EA0B3;
+    flex-shrink:0;
+    transition:background .15s ease, color .15s ease;
+  }
+  .modlist .check{
+    margin-left:auto;
+    color:var(--teal);
+    font-size:0.85rem;
+    opacity:0;
+  }
+  .modlist .check.done{ opacity:1; }
+  .sidebar-foot{
+    margin-top:28px;
+    font-family:var(--font-mono);
+    font-size:0.68rem;
+    color:#5D6E7E;
+    line-height:1.6;
+  }
+
+  /* ---------- Main content ---------- */
+  main{
+    background:var(--paper);
+    min-height:100vh;
+    padding:52px 56px 100px;
+  }
+  @media (max-width:860px){
+    main{padding:36px 20px 80px;}
+  }
+  .panel{ display:none; max-width:760px; margin:0 auto; animation:fade .35s ease; }
+  .panel.active{ display:block; }
+  @keyframes fade{ from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;} }
+
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:0.78rem;
+    color:var(--amber-dim);
+    text-transform:uppercase;
+    letter-spacing:0.08em;
+    margin-bottom:10px;
+  }
+  h1.title{
+    font-family:var(--font-display);
+    font-size:2.1rem;
+    line-height:1.15;
+    margin:0 0 18px;
+  }
+  h2.sec{
+    font-family:var(--font-display);
+    font-size:1.25rem;
+    margin:38px 0 12px;
+    padding-top:6px;
+    border-top:1px solid var(--line);
+  }
+  .panel > h2.sec:first-of-type{ border-top:none; padding-top:0; }
+  p{ line-height:1.7; color:var(--ink-soft); margin:0 0 14px; font-size:0.98rem; }
+  strong{ color:var(--ink); }
+  code.inline{
+    font-family:var(--font-mono);
+    background:var(--paper-dim);
+    border:1px solid var(--line);
+    padding:1px 6px;
+    border-radius:5px;
+    font-size:0.87em;
+    color:var(--teal-dim);
+  }
+  ul.tidy{ margin:0 0 16px; padding-left:20px; color:var(--ink-soft); line-height:1.7;}
+  ul.tidy li{ margin-bottom:4px; }
+
+  /* ---------- Notebook cell (signature element) ---------- */
+  .cell{
+    display:grid;
+    grid-template-columns:64px 1fr;
+    margin:18px 0 26px;
+    border-radius:var(--radius);
+    overflow:hidden;
+    border:1px solid #0c131a;
+    box-shadow:0 6px 18px rgba(20,28,36,0.10);
+  }
+  .cell-label{
+    background:var(--code-bg);
+    color:var(--amber);
+    font-family:var(--font-mono);
+    font-size:0.66rem;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding-top:14px;
+    border-right:1px solid #0a0f14;
+  }
+  .cell-code{
+    background:var(--code-bg);
+    color:var(--code-text);
+    font-family:var(--font-mono);
+    font-size:0.83rem;
+    line-height:1.65;
+    padding:14px 16px;
+    margin:0;
+    overflow-x:auto;
+    white-space:pre;
+  }
+  .cell-out-row{ display:contents; }
+  .cell-out-label{
+    background:var(--paper-dim);
+    color:var(--teal-dim);
+    font-family:var(--font-mono);
+    font-size:0.66rem;
+    display:flex;
+    align-items:flex-start;
+    justify-content:center;
+    padding-top:14px;
+    border-right:1px solid var(--line);
+    border-top:1px solid var(--line);
+  }
+  .cell-output{
+    background:var(--paper-dim);
+    color:var(--ink);
+    font-family:var(--font-mono);
+    font-size:0.8rem;
+    line-height:1.6;
+    padding:14px 16px;
+    margin:0;
+    border-top:1px solid var(--line);
+    white-space:pre-wrap;
+  }
+  .kw{ color:#7FB4E3; }
+  .fn{ color:#E3C468; }
+  .str{ color:#9BCB8C; }
+  .cm{ color:#6C7B8A; font-style:italic; }
+  .num{ color:#D98F6F; }
+
+  .cell-title{
+    font-family:var(--font-mono);
+    font-size:0.72rem;
+    color:var(--ink-soft);
+    margin:0 0 8px;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+  }
+
+  /* ---------- Data table ---------- */
+  .data-table-wrap{ overflow-x:auto; margin:14px 0 26px; border:1px solid var(--line); border-radius:var(--radius); }
+  table.data{ border-collapse:collapse; width:100%; font-family:var(--font-mono); font-size:0.82rem; }
+  table.data th{
+    background:var(--desk); color:var(--paper);
+    text-align:left; padding:9px 12px; font-weight:500;
+  }
+  table.data td{ padding:8px 12px; border-top:1px solid var(--line); color:var(--ink-soft); }
+  table.data tr:nth-child(even) td{ background:var(--paper-dim); }
+
+  /* ---------- Quiz ---------- */
+  .quiz{
+    background:#fff;
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:20px 22px;
+    margin:18px 0;
+  }
+  .quiz-q{ font-weight:600; margin-bottom:12px; font-size:0.95rem; }
+  .quiz-opts{ display:flex; flex-direction:column; gap:8px; }
+  .quiz-opt{
+    all:unset;
+    cursor:pointer;
+    padding:10px 14px;
+    border:1px solid var(--line);
+    border-radius:8px;
+    font-size:0.88rem;
+    color:var(--ink-soft);
+    transition:border-color .15s ease, background .15s ease;
+  }
+  .quiz-opt:hover{ border-color:var(--amber); }
+  .quiz-opt.correct{ border-color:var(--teal); background:#EAF5F1; color:var(--teal-dim); font-weight:600;}
+  .quiz-opt.wrong{ border-color:var(--coral); background:#FBEEEC; color:#B8493B; }
+  .quiz-opt.disabled{ pointer-events:none; }
+  .quiz-explain{
+    margin-top:12px; font-size:0.85rem; color:var(--ink-soft);
+    background:var(--paper-dim); border-radius:8px; padding:10px 14px; display:none;
+  }
+  .quiz-explain.show{ display:block; }
+
+  /* ---------- Challenge box ---------- */
+  .challenge{
+    background:var(--desk);
+    color:var(--paper);
+    border-radius:var(--radius);
+    padding:20px 22px;
+    margin:22px 0;
+  }
+  .challenge-title{
+    font-family:var(--font-mono); font-size:0.72rem; color:var(--amber);
+    text-transform:uppercase; letter-spacing:0.07em; margin-bottom:8px;
+  }
+  .challenge p{ color:#C7D2DB; }
+  .challenge input{
+    width:100%;
+    font-family:var(--font-mono);
+    font-size:0.85rem;
+    padding:10px 12px;
+    border-radius:7px;
+    border:1px solid #3A4C60;
+    background:#0f161d;
+    color:#fff;
+    margin:10px 0;
+  }
+  .challenge button{
+    all:unset;
+    cursor:pointer;
+    background:var(--amber);
+    color:var(--ink);
+    font-weight:600;
+    font-size:0.82rem;
+    padding:9px 16px;
+    border-radius:7px;
+  }
+  .challenge-feedback{ margin-top:10px; font-size:0.85rem; display:none; }
+  .challenge-feedback.show{ display:block; }
+  .challenge-feedback.ok{ color:#7BD2B8; }
+  .challenge-feedback.bad{ color:#E79286; }
+
+  /* ---------- Footer nav ---------- */
+  .footnav{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:44px; padding-top:22px; border-top:1px solid var(--line);
+  }
+  .footnav button{
+    all:unset; cursor:pointer;
+    font-family:var(--font-mono); font-size:0.8rem;
+    color:var(--ink); padding:9px 16px; border-radius:7px;
+    background:var(--paper-dim); border:1px solid var(--line);
+  }
+  .footnav button:hover{ border-color:var(--amber); }
+  .footnav button:disabled{ opacity:0.35; pointer-events:none; }
+
+  /* ---------- Intro / hero panel specifics ---------- */
+  .hero-badge{
+    display:inline-flex; align-items:center; gap:8px;
+    font-family:var(--font-mono); font-size:0.72rem; color:var(--teal-dim);
+    background:#EAF5F1; padding:5px 12px; border-radius:20px; margin-bottom:18px;
+  }
+  .stepgrid{
+    display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin:26px 0;
+  }
+  @media (max-width:640px){ .stepgrid{ grid-template-columns:1fr; } }
+  .stepcard{
+    border:1px solid var(--line); border-radius:var(--radius); padding:16px;
+    background:#fff;
+  }
+  .stepcard .n{ font-family:var(--font-mono); color:var(--amber-dim); font-size:0.75rem; margin-bottom:6px;}
+  .stepcard h3{ font-family:var(--font-display); font-size:0.98rem; margin:0 0 6px; }
+  .stepcard p{ font-size:0.85rem; margin:0; }
+  .start-btn{
+    all:unset; cursor:pointer;
+    display:inline-block;
+    background:var(--amber); color:var(--ink); font-weight:700;
+    font-family:var(--font-display);
+    padding:13px 26px; border-radius:8px; font-size:0.95rem;
+    margin-top:8px;
+  }
+  .start-btn:hover{ background:var(--amber-dim); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand"><span class="dot">●</span> De cero a datos</div>
+    <div class="brand-sub">numpy · pandas · CSV</div>
+
+    <div class="progress-wrap">
+      <div class="progress-label"><span>Progreso</span><span id="progress-pct">0%</span></div>
+      <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+    </div>
+
+    <nav class="modlist" id="modlist"></nav>
+
+    <div class="sidebar-foot">
+      Curso autoguiado · responde los quizzes de cada módulo para marcarlo como completo.
+    </div>
+  </aside>
+
+  <main id="main"></main>
+</div>
+
+<script>
+/* ===================== Utilidades de resaltado de código ===================== */
+function escapeHtml(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+}
+function highlight(code){
+  let s = escapeHtml(code);
+  s = s.replace(/(#.*)$/gm, '<span class="cm">$1</span>');
+  s = s.replace(/('(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/g, '<span class="str">$1</span>');
+  s = s.replace(/\b(import|as|for|in|if|elif|else|return|def|True|False|None|and|or|not|lambda)\b/g, '<span class="kw">$1</span>');
+  s = s.replace(/\b([a-zA-Z_][a-zA-Z0-9_]*)(?=\()/g, '<span class="fn">$1</span>');
+  s = s.replace(/(?<![\w"'>])(\d+\.?\d*)/g, '<span class="num">$1</span>');
+  return s;
+}
+
+/* ===================== Contenido del curso ===================== */
+const CURRICULUM = [
+  {
+    id:"inicio", label:"Inicio", kind:"intro"
+  },
+  {
+    id:"numpy", num:1, label:"NumPy: los cimientos",
+    eyebrow:"Módulo 1",
+    title:"NumPy: los cimientos",
+    intro:"Pandas está construido sobre NumPy. Antes de tocar un CSV, conviene entender qué es un array y por qué reemplaza a las listas de Python cuando hay números de por medio.",
+    blocks:[
+      {type:"p", html:"Una lista de Python puede mezclar cualquier tipo de dato y es flexible, pero es lenta para cálculos numéricos. Un <code class='inline'>array</code> de NumPy guarda un solo tipo de dato en un bloque de memoria contiguo, lo que permite operar sobre todos sus elementos a la vez, sin bucles."},
+      {type:"code", title:"Crear y explorar arrays", inNum:1, outNum:1,
+        code:"import numpy as np\n\ntemperaturas = np.array([21, 23, 19, 25, 22, 24, 20])\nprint(temperaturas)\nprint(temperaturas.shape)\nprint(temperaturas.dtype)",
+        output:"[21 23 19 25 22 24 20]\n(7,)\nint64"},
+      {type:"p", html:"La magia empieza con las <strong>operaciones vectorizadas</strong>: aplican la operación a cada elemento sin que escribas un <code class='inline'>for</code>."},
+      {type:"code", title:"Operaciones vectorizadas", inNum:2, outNum:2,
+        code:"fahrenheit = temperaturas * 9/5 + 32\nprint(fahrenheit)\nprint('Promedio:', temperaturas.mean())\nprint('Máximo:', temperaturas.max())",
+        output:"[69.8 73.4 66.2 77.  71.6 75.2 68. ]\nPromedio: 22.0\nMáximo: 25"},
+      {type:"quiz", id:"q1a",
+        question:"¿Por qué NumPy es más rápido que una lista de Python para cálculos numéricos?",
+        options:[
+          "Porque usa memoria contigua y un solo tipo de dato, evitando la sobrecarga de objetos Python individuales",
+          "Porque NumPy convierte el código a Java automáticamente",
+          "Porque las listas de Python no pueden contener números"
+        ],
+        correct:0,
+        explain:"Correcto: al guardar datos homogéneos en bloques contiguos de memoria, NumPy puede aplicar operaciones en C por debajo, sin el overhead de iterar objetos Python uno por uno."},
+      {type:"quiz", id:"q1b",
+        question:"¿Qué imprime temperaturas.shape en el ejemplo de arriba?",
+        options:["(7,) — un array de una dimensión con 7 elementos", "7.0", "'array'"],
+        correct:0,
+        explain:"shape describe la forma del array. (7,) significa 1 dimensión con 7 elementos; para una tabla 2D verías algo como (filas, columnas)."}
+    ],
+    challenge:{
+      title:"Reto rápido",
+      prompt:"Sin usar un bucle for, ¿qué función de NumPy usarías para obtener la desviación estándar del array temperaturas? Escribe la línea completa (ej: temperaturas.something()).",
+      keywords:["std"],
+      success:"Exacto — temperaturas.std() calcula la desviación estándar de forma vectorizada.",
+      fail:"Pista: el método se llama igual que la sigla de 'standard deviation'."
+    }
+  },
+  {
+    id:"series", num:2, label:"Series y DataFrames",
+    eyebrow:"Módulo 2",
+    title:"Series y DataFrames",
+    intro:"Pandas ofrece dos estructuras principales: la Series (un array con etiquetas) y el DataFrame (una tabla, como una hoja de cálculo, hecha de columnas que son Series).",
+    blocks:[
+      {type:"code", title:"Crear un DataFrame desde un diccionario", inNum:1, outNum:1,
+        code:"import pandas as pd\n\ndatos = {\n    'producto': ['Teclado', 'Mouse', 'Monitor', 'Silla', 'Lampara'],\n    'precio':   [45.0, 20.0, 180.0, 95.0, 15.0],\n    'stock':    [12, 30, 5, 8, 40]\n}\ndf = pd.DataFrame(datos)\nprint(df)",
+        output:"  producto  precio  stock\n0  Teclado    45.0     12\n1    Mouse    20.0     30\n2  Monitor   180.0      5\n3    Silla    95.0      8\n4  Lampara    15.0     40"},
+      {type:"p", html:"Cada columna de un DataFrame es, técnicamente, una <code class='inline'>Series</code>. El número a la izquierda es el <strong>índice</strong>, que identifica cada fila."},
+      {type:"code", title:"Inspección rápida", inNum:2, outNum:2,
+        code:"print(df.shape)\nprint(df.columns.tolist())\nprint(df.dtypes)\ndf.describe()",
+        output:"(5, 3)\n['producto', 'precio', 'stock']\nproducto     object\nprecio      float64\nstock         int64\ndtype: object\n\n           precio      stock\ncount    5.000000   5.000000\nmean    71.000000  19.000000\nstd     65.795592  14.352700\nmin     15.000000   5.000000\nmax    180.000000  40.000000"},
+      {type:"quiz", id:"q2a",
+        question:"¿Qué relación hay entre una Series y un DataFrame?",
+        options:[
+          "Un DataFrame es, básicamente, un conjunto de Series que comparten el mismo índice",
+          "Son estructuras completamente independientes sin relación",
+          "Una Series solo puede contener texto, nunca números"
+        ],
+        correct:0,
+        explain:"Cada columna del DataFrame es una Series individual; todas comparten el mismo índice de filas, lo que permite alinearlas como una tabla."},
+      {type:"quiz", id:"q2b",
+        question:"¿Qué método te muestra rápidamente estadísticas como media, mínimo y máximo de las columnas numéricas?",
+        options:["df.describe()", "df.columns", "df.dtypes"],
+        correct:0,
+        explain:"df.describe() genera un resumen estadístico automático; df.dtypes solo muestra tipos y df.columns solo los nombres."}
+    ],
+    challenge:{
+      title:"Reto rápido",
+      prompt:"¿Qué método usarías para ver solamente las primeras 3 filas del DataFrame df? Escribe la línea completa.",
+      keywords:["head(3)","head( 3 )"],
+      success:"Así es — df.head(3) muestra las primeras 3 filas.",
+      fail:"Pista: el método se llama 'head' y acepta un número entre paréntesis."
+    }
+  },
+  {
+    id:"csv", num:3, label:"Leer y explorar CSV",
+    eyebrow:"Módulo 3 · el corazón del curso",
+    title:"Leer y explorar un CSV",
+    intro:"Aquí es donde todo se conecta: vas a cargar datos reales desde un archivo .csv y hacer un primer diagnóstico antes de analizarlos.",
+    blocks:[
+      {type:"p", html:"Imagina que tienes este archivo <code class='inline'>ventas.csv</code>:"},
+      {type:"table", headers:["producto","categoria","precio","cantidad","fecha"],
+        rows:[
+          ["Teclado","Accesorios","45.0","12","2026-01-05"],
+          ["Mouse","Accesorios","20.0","30","2026-01-05"],
+          ["Monitor","Pantallas","180.0","","2026-01-06"],
+          ["Silla","Mobiliario","95.0","8","2026-01-07"],
+          ["Lampara","Mobiliario","15.0","40","2026-01-07"]
+        ]},
+      {type:"p", html:"Nota la celda vacía en <code class='inline'>cantidad</code> para el Monitor — los datos reales casi siempre llegan con huecos como este."},
+      {type:"code", title:"Leer el archivo", inNum:1, outNum:1,
+        code:"import pandas as pd\n\ndf = pd.read_csv('ventas.csv')\nprint(df.head())",
+        output:"  producto   categoria  precio  cantidad       fecha\n0  Teclado  Accesorios    45.0      12.0  2026-01-05\n1    Mouse  Accesorios    20.0      30.0  2026-01-05\n2  Monitor   Pantallas   180.0       NaN  2026-01-06\n3    Silla  Mobiliario    95.0       8.0  2026-01-07\n4  Lampara  Mobiliario    15.0      40.0  2026-01-07"},
+      {type:"p", html:"Parámetros que salvan vidas en <code class='inline'>read_csv</code>: <code class='inline'>sep=';'</code> si el separador no es coma, <code class='inline'>encoding='latin-1'</code> si aparecen caracteres raros con tildes, e <code class='inline'>index_col=0</code> si la primera columna debería ser el índice."},
+      {type:"code", title:"Diagnóstico inicial", inNum:2, outNum:2,
+        code:"print(df.shape)\nprint(df.isnull().sum())\ndf.info()",
+        output:"(5, 5)\nproducto     0\ncategoria    0\nprecio       0\ncantidad     1\nfecha        0\ndtype: int64\n\n<class 'pandas.core.frame.DataFrame'>\nRangeIndex: 5 entries, 0 to 4\nColumns: 5 entries\ndtypes: float64(2), object(3)"},
+      {type:"quiz", id:"q3a",
+        question:"El archivo usa punto y coma (;) en vez de coma para separar columnas. ¿Qué harías?",
+        options:[
+          "pd.read_csv('archivo.csv', sep=';')",
+          "pd.read_csv('archivo.csv', encoding='utf-8')",
+          "Abrir el archivo y reemplazar manualmente todos los ; por ,"
+        ],
+        correct:0,
+        explain:"El parámetro sep le indica a pandas qué carácter separa las columnas — mucho más simple y seguro que editar el archivo a mano."},
+      {type:"quiz", id:"q3b",
+        question:"¿Qué método te dice cuántos valores nulos hay por columna?",
+        options:["df.isnull().sum()", "df.describe()", "df.dtypes"],
+        correct:0,
+        explain:"df.isnull() marca cada celda como True/False según esté vacía; .sum() cuenta los True por columna."}
+    ],
+    challenge:{
+      title:"Reto rápido",
+      prompt:"La columna 'fecha' se leyó como texto (object). ¿Qué función de pandas usarías para convertirla a un tipo fecha real? Escribe la línea completa.",
+      keywords:["to_datetime"],
+      success:"Bien — pd.to_datetime(df['fecha']) convierte texto en fechas reales, habilitando comparaciones y ordenamientos cronológicos.",
+      fail:"Pista: la función empieza con 'to_' y termina describiendo el tipo de dato al que conviertes."
+    }
+  },
+  {
+    id:"filtro", num:4, label:"Selección y filtrado",
+    eyebrow:"Módulo 4",
+    title:"Selección y filtrado de datos",
+    intro:"Ya tienes los datos cargados. Ahora aprenderás a quedarte solo con lo que te interesa: columnas específicas, filas por posición, o filas que cumplan una condición.",
+    blocks:[
+      {type:"code", title:"loc vs iloc", inNum:1, outNum:1,
+        code:"# loc: por etiqueta/condición | iloc: por posición numérica\nprint(df.loc[0, 'producto'])\nprint(df.iloc[0:2])",
+        output:"Teclado\n  producto   categoria  precio  cantidad       fecha\n0  Teclado  Accesorios    45.0      12.0  2026-01-05\n1    Mouse  Accesorios    20.0      30.0  2026-01-05"},
+      {type:"code", title:"Filtrado condicional", inNum:2, outNum:2,
+        code:"caros = df[df['precio'] > 50]\nprint(caros[['producto', 'precio']])\n\n# combinando condiciones con & (y) y | (o)\nfiltro = df[(df['precio'] > 30) & (df['categoria'] == 'Mobiliario')]\nprint(filtro[['producto', 'categoria', 'precio']])",
+        output:"  producto  precio\n2  Monitor   180.0\n3    Silla    95.0\n\n  producto   categoria  precio\n3    Silla  Mobiliario    95.0"},
+      {type:"p", html:"Con múltiples condiciones, cada una va entre paréntesis y se combina con <code class='inline'>&amp;</code> (y) o <code class='inline'>|</code> (o) — nunca uses <code class='inline'>and</code>/<code class='inline'>or</code> de Python aquí, no funcionan sobre Series."},
+      {type:"quiz", id:"q4a",
+        question:"¿Cuál es la diferencia principal entre .loc[] y .iloc[]?",
+        options:[
+          ".loc selecciona por etiqueta/condición, .iloc selecciona por posición numérica",
+          "Son exactamente lo mismo, solo cambia el nombre",
+          ".iloc solo funciona con columnas de texto"
+        ],
+        correct:0,
+        explain:"loc trabaja con etiquetas (nombres de columnas, valores del índice, condiciones booleanas); iloc trabaja con posiciones enteras, como en una lista."},
+      {type:"quiz", id:"q4b",
+        question:"¿Qué operador usas para combinar dos condiciones con 'Y' dentro de un filtro de pandas?",
+        options:["&", "and", "+"],
+        correct:0,
+        explain:"En pandas se usa & (y | para 'o'), porque and/or de Python no están diseñados para operar elemento a elemento sobre Series."}
+    ],
+    challenge:{
+      title:"Reto rápido",
+      prompt:"Escribe la línea para quedarte solo con los productos de categoria 'Accesorios' que tengan cantidad mayor a 10.",
+      keywords:["categoria","Accesorios","cantidad",">","10","&"],
+      success:"¡Perfecto! Algo como df[(df['categoria']=='Accesorios') & (df['cantidad']>10)] hace justo eso.",
+      fail:"Pista: necesitas dos condiciones entre paréntesis, unidas por &."
+    }
+  },
+  {
+    id:"limpieza", num:5, label:"Limpieza y transformación",
+    eyebrow:"Módulo 5",
+    title:"Limpieza y transformación",
+    intro:"Los datos reales llegan sucios: valores faltantes, duplicados, columnas mal escritas. Aquí aprenderás a dejarlos listos para el análisis.",
+    blocks:[
+      {type:"code", title:"Nulos y duplicados", inNum:1, outNum:1,
+        code:"# rellenar nulos con un valor por defecto\ndf['cantidad'] = df['cantidad'].fillna(0)\n\n# o eliminar filas con nulos\n# df = df.dropna()\n\ndf = df.drop_duplicates()\nprint(df['cantidad'])",
+        output:"0    12.0\n1    30.0\n2     0.0\n3     8.0\n4    40.0\nName: cantidad, dtype: float64"},
+      {type:"code", title:"Crear columnas y aplicar funciones", inNum:2, outNum:2,
+        code:"df['total'] = df['precio'] * df['cantidad']\ndf['categoria_corta'] = df['categoria'].apply(lambda x: x[:3].upper())\nprint(df[['producto', 'total', 'categoria_corta']])",
+        output:"  producto  total categoria_corta\n0  Teclado  540.0             ACC\n1    Mouse  600.0             ACC\n2  Monitor    0.0             PAN\n3    Silla  760.0             MOB\n4  Lampara  600.0             MOB"},
+      {type:"quiz", id:"q5a",
+        question:"¿Cuál es la diferencia entre .dropna() y .fillna()?",
+        options:[
+          "dropna elimina filas/columnas con nulos; fillna los reemplaza por un valor",
+          "Son sinónimos, hacen exactamente lo mismo",
+          "fillna elimina columnas completas siempre"
+        ],
+        correct:0,
+        explain:"dropna() descarta datos incompletos (reduce filas); fillna() conserva la fila pero rellena el hueco con el valor que definas."},
+      {type:"quiz", id:"q5b",
+        question:"¿Para qué sirve .apply() con una función lambda en una columna?",
+        options:[
+          "Para transformar cada valor de la columna con una lógica personalizada",
+          "Para eliminar la columna completa",
+          "Para convertir el DataFrame en un array de NumPy"
+        ],
+        correct:0,
+        explain:"apply() ejecuta la función que le pases sobre cada elemento (o fila) de la columna, ideal para transformaciones que no tienen un método directo."}
+    ],
+    challenge:{
+      title:"Reto rápido",
+      prompt:"Quieres rellenar los nulos de la columna 'precio' con el promedio de esa misma columna. Escribe la línea completa.",
+      keywords:["fillna","precio",".mean()"],
+      success:"Correcto — df['precio'].fillna(df['precio'].mean()) es una estrategia común para no perder filas.",
+      fail:"Pista: combina fillna() con .mean() de la misma columna."
+    }
+  },
+  {
+    id:"agregacion", num:6, label:"Agregación y análisis",
+    eyebrow:"Módulo 6 · proyecto final",
+    title:"Agregación y análisis",
+    intro:"El último paso: resumir los datos para responder preguntas de negocio. groupby es, probablemente, el método más usado en todo pandas.",
+    blocks:[
+      {type:"code", title:"groupby: agrupar y resumir", inNum:1, outNum:1,
+        code:"resumen = df.groupby('categoria')['total'].sum().sort_values(ascending=False)\nprint(resumen)",
+        output:"categoria\nMobiliario    1360.0\nAccesorios    1140.0\nPantallas        0.0\nName: total, dtype: float64"},
+      {type:"code", title:"pivot_table y exportar", inNum:2, outNum:2,
+        code:"tabla = df.pivot_table(values='total', index='categoria',\n                        aggfunc=['sum', 'mean', 'count'])\nprint(tabla)\n\ntabla.to_csv('resumen_categorias.csv')",
+        output:"              sum        mean count\n              total      total total\ncategoria\nAccesorios   1140.0     570.0     2\nMobiliario   1360.0     680.0     2\nPantallas       0.0       0.0     1"},
+      {type:"p", html:"<code class='inline'>groupby('col')</code> agrupa filas que comparten el mismo valor en esa columna; luego eliges qué columna resumir y con qué función (<code class='inline'>sum</code>, <code class='inline'>mean</code>, <code class='inline'>count</code>...). <code class='inline'>pivot_table</code> hace lo mismo pero con una sintaxis más parecida a una tabla dinámica de Excel."},
+      {type:"quiz", id:"q6a",
+        question:"¿Qué hace df.groupby('categoria')['total'].sum()?",
+        options:[
+          "Suma la columna 'total' por cada valor distinto de 'categoria'",
+          "Elimina la columna 'categoria'",
+          "Ordena el DataFrame alfabéticamente"
+        ],
+        correct:0,
+        explain:"groupby agrupa las filas según los valores únicos de 'categoria', y sum() calcula la suma de 'total' dentro de cada grupo."},
+      {type:"quiz", id:"q6b",
+        question:"¿Qué método exporta un DataFrame (o el resultado de un análisis) a un archivo CSV?",
+        options:["df.to_csv('archivo.csv')", "df.read_csv('archivo.csv')", "df.export()"],
+        correct:0,
+        explain:"to_csv() es el método simétrico a read_csv(): uno lee, el otro escribe."}
+    ],
+    challenge:{
+      title:"Reto final",
+      prompt:"Describe (en una línea de código) cómo obtendrías, por categoría, el precio promedio Y la cantidad total vendida en una sola tabla resumen.",
+      keywords:["groupby","categoria","agg"],
+      success:"¡Excelente! Algo como df.groupby('categoria').agg({'precio':'mean','cantidad':'sum'}) resume ambas métricas en una sola tabla.",
+      fail:"Pista: necesitas groupby() sobre 'categoria', combinado con .agg({...}) para pedir dos métricas distintas a la vez."
+    }
+  }
+];
+
+/* ===================== Render ===================== */
+const state = { current:"inicio", completed:{} };
+
+function totalQuizCount(){
+  let n = 0;
+  CURRICULUM.forEach(m => { if(m.blocks) m.blocks.forEach(b => { if(b.type==="quiz") n++; }); });
+  return n;
+}
+function answeredQuizCount(){
+  return Object.keys(state.completed).length;
+}
+function updateProgress(){
+  const total = totalQuizCount();
+  const done = answeredQuizCount();
+  const pct = total ? Math.round((done/total)*100) : 0;
+  document.getElementById("progress-fill").style.width = pct+"%";
+  document.getElementById("progress-pct").textContent = pct+"%";
+
+  CURRICULUM.forEach(m=>{
+    if(!m.blocks) return;
+    const qIds = m.blocks.filter(b=>b.type==="quiz").map(b=>b.id);
+    const allDone = qIds.length>0 && qIds.every(id=>state.completed[id]!==undefined);
+    const el = document.querySelector('.modlist button[data-id="'+m.id+'"] .check');
+    if(el) el.classList.toggle("done", allDone);
+  });
+}
+
+function renderSidebar(){
+  const nav = document.getElementById("modlist");
+  nav.innerHTML = "";
+  CURRICULUM.forEach(m=>{
+    const btn = document.createElement("button");
+    btn.dataset.id = m.id;
+    if(m.kind==="intro"){
+      btn.innerHTML = '<span class="num">◆</span><span>'+m.label+'</span>';
+    } else {
+      btn.innerHTML = '<span class="num">'+m.num+'</span><span>'+m.label+'</span><span class="check">✓</span>';
+    }
+    btn.addEventListener("click", ()=> goTo(m.id));
+    nav.appendChild(btn);
+  });
+}
+
+function renderBlock(b, moduleId){
+  if(b.type==="p"){
+    const p = document.createElement("p");
+    p.innerHTML = b.html;
+    return p;
+  }
+  if(b.type==="code"){
+    const wrap = document.createElement("div");
+    const t = document.createElement("div");
+    t.className = "cell-title";
+    t.textContent = b.title;
+    wrap.appendChild(t);
+
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.innerHTML =
+      '<div class="cell-label">In ['+b.inNum+']:</div>'+
+      '<pre class="cell-code">'+highlight(b.code)+'</pre>'+
+      '<div class="cell-out-label">Out['+b.outNum+']:</div>'+
+      '<pre class="cell-output">'+escapeHtml(b.output)+'</pre>';
+    wrap.appendChild(cell);
+    return wrap;
+  }
+  if(b.type==="table"){
+    const wrap = document.createElement("div");
+    wrap.className = "data-table-wrap";
+    let html = "<table class='data'><thead><tr>";
+    b.headers.forEach(h=> html += "<th>"+h+"</th>");
+    html += "</tr></thead><tbody>";
+    b.rows.forEach(r=>{
+      html += "<tr>";
+      r.forEach(c=> html += "<td>"+(c===""?"<em>—</em>":c)+"</td>");
+      html += "</tr>";
+    });
+    html += "</tbody></table>";
+    wrap.innerHTML = html;
+    return wrap;
+  }
+  if(b.type==="quiz"){
+    const box = document.createElement("div");
+    box.className = "quiz";
+    const q = document.createElement("div");
+    q.className = "quiz-q";
+    q.textContent = b.question;
+    box.appendChild(q);
+
+    const opts = document.createElement("div");
+    opts.className = "quiz-opts";
+    b.options.forEach((optText, i)=>{
+      const optBtn = document.createElement("button");
+      optBtn.className = "quiz-opt";
+      optBtn.textContent = optText;
+      optBtn.addEventListener("click", ()=>{
+        const allBtns = opts.querySelectorAll(".quiz-opt");
+        allBtns.forEach((el,idx)=>{
+          el.classList.add("disabled");
+          if(idx===b.correct) el.classList.add("correct");
+          else if(el===optBtn) el.classList.add("wrong");
+        });
+        explain.classList.add("show");
+        state.completed[b.id] = (i===b.correct);
+        updateProgress();
+      });
+      opts.appendChild(optBtn);
+    });
+    box.appendChild(opts);
+
+    const explain = document.createElement("div");
+    explain.className = "quiz-explain";
+    explain.textContent = b.explain;
+    box.appendChild(explain);
+
+    return box;
+  }
+}
+
+function renderChallenge(ch){
+  const box = document.createElement("div");
+  box.className = "challenge";
+  box.innerHTML =
+    '<div class="challenge-title">'+ch.title+'</div>'+
+    '<p>'+ch.prompt+'</p>'+
+    '<input type="text" placeholder="Escribe tu línea de código aquí..." />'+
+    '<button type="button">Comprobar</button>'+
+    '<div class="challenge-feedback"></div>';
+  const input = box.querySelector("input");
+  const btn = box.querySelector("button");
+  const fb = box.querySelector(".challenge-feedback");
+  btn.addEventListener("click", ()=>{
+    const val = input.value.toLowerCase();
+    const ok = ch.keywords.every(k => val.includes(k.toLowerCase()));
+    fb.textContent = ok ? ch.success : ch.fail;
+    fb.className = "challenge-feedback show " + (ok ? "ok" : "bad");
+  });
+  return box;
+}
+
+function renderIntro(){
+  const panel = document.createElement("div");
+  panel.className = "panel active";
+  panel.id = "panel-inicio";
+  panel.innerHTML = `
+    <div class="hero-badge">● curso interactivo · español</div>
+    <h1 class="title">De cero a datos con NumPy y Pandas</h1>
+    <p>Este curso te lleva desde tu primer array hasta leer un CSV real, limpiarlo y sacarle respuestas con groupby. Cada módulo tiene ejemplos en formato de celda de notebook — tal como los verás en Jupyter — más quizzes cortos para comprobar que entendiste.</p>
+    <div class="stepgrid" id="stepgrid"></div>
+    <button class="start-btn" id="start-btn">Empezar Módulo 1 →</button>
+  `;
+  const grid = panel.querySelector("#stepgrid");
+  const cards = [
+    {n:"Requisito", h:"Python básico", p:"Variables, listas, funciones y bucles. Si no los dominas, cualquier tutorial corto de Python te prepara para esto."},
+    {n:"Formato", h:"Celdas de notebook", p:"Cada ejemplo se muestra como In[]/Out[], igual que en Jupyter, para que reconozcas el patrón cuando practiques de verdad."},
+    {n:"Ritmo", h:"6 módulos cortos", p:"Cada uno toma 15–25 minutos. Tu progreso se guarda mientras navegas esta página (no persiste si la recargas)."}
+  ];
+  cards.forEach(c=>{
+    const div = document.createElement("div");
+    div.className = "stepcard";
+    div.innerHTML = "<div class='n'>"+c.n+"</div><h3>"+c.h+"</h3><p>"+c.p+"</p>";
+    grid.appendChild(div);
+  });
+  panel.querySelector("#start-btn").addEventListener("click", ()=> goTo("numpy"));
+  return panel;
+}
+
+function renderModulePanel(m, idx){
+  const panel = document.createElement("div");
+  panel.className = "panel";
+  panel.id = "panel-"+m.id;
+
+  const head = document.createElement("div");
+  head.innerHTML = '<div class="eyebrow">'+m.eyebrow+'</div><h1 class="title">'+m.title+'</h1>';
+  panel.appendChild(head);
+
+  const introP = document.createElement("p");
+  introP.textContent = m.intro;
+  panel.appendChild(introP);
+
+  m.blocks.forEach(b=> panel.appendChild(renderBlock(b, m.id)));
+
+  if(m.challenge){
+    panel.appendChild(renderChallenge(m.challenge));
+  }
+
+  const footnav = document.createElement("div");
+  footnav.className = "footnav";
+  const prevId = CURRICULUM[idx-1] ? CURRICULUM[idx-1].id : null;
+  const nextId = CURRICULUM[idx+1] ? CURRICULUM[idx+1].id : null;
+  footnav.innerHTML =
+    '<button id="prev-btn" '+(prevId?"":"disabled")+'>← Anterior</button>'+
+    '<button id="next-btn" '+(nextId?"":"disabled")+'>'+(nextId?"Siguiente →":"Fin del curso 🎉")+'</button>';
+  panel.appendChild(footnav);
+
+  if(prevId) footnav.querySelector("#prev-btn").addEventListener("click", ()=> goTo(prevId));
+  if(nextId) footnav.querySelector("#next-btn").addEventListener("click", ()=> goTo(nextId));
+
+  return panel;
+}
+
+function goTo(id){
+  state.current = id;
+  document.querySelectorAll(".panel").forEach(p=> p.classList.remove("active"));
+  const target = document.getElementById("panel-"+id);
+  if(target) target.classList.add("active");
+  document.querySelectorAll(".modlist button").forEach(b=>{
+    b.classList.toggle("active", b.dataset.id===id);
+  });
+  document.getElementById("main").scrollTo({top:0, behavior:"instant"});
+  window.scrollTo({top:0, behavior:"instant"});
+}
+
+function init(){
+  renderSidebar();
+  const main = document.getElementById("main");
+  main.appendChild(renderIntro());
+  CURRICULUM.forEach((m, idx)=>{
+    if(m.kind==="intro") return;
+    main.appendChild(renderModulePanel(m, idx));
+  });
+  document.querySelectorAll(".modlist button").forEach(b=>{
+    b.classList.toggle("active", b.dataset.id==="inicio");
+  });
+  updateProgress();
+}
+init();
+</script>
+</body>
+</html>
